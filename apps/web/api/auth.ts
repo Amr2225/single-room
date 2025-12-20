@@ -1,5 +1,3 @@
-import { ErrorResponse } from "@repo/shared-types";
-
 export const auth = {
     signIn: async (email: string, password: string) => {
         const response = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/v1/auth/sign-in`, {
@@ -10,12 +8,11 @@ export const auth = {
             body: JSON.stringify({ email, password }),
         });
 
-        const data: ErrorResponse = await response.json();
-
+        const data = await response.json();
         if (!response.ok) {
             throw new Error(data.message);
         }
 
-        return response.json();
+        return data;
     },
 };

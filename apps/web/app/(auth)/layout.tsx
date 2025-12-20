@@ -1,3 +1,3 @@
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return <> {children}</>;
+  return <main className='flex items-center justify-center h-screen'>{children}</main>;
 }
