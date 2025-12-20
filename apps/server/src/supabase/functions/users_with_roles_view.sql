@@ -1,5 +1,5 @@
 -- View to extract single_room users with simplified role names
-CREATE OR REPLACE MATERIALIZED VIEW single_room.users_with_roles
+CREATE VIEW single_room.users_with_roles_view
 WITH (security_invoker = false)  -- Use SECURITY DEFINER behavior
 AS
 SELECT 
@@ -10,6 +10,19 @@ SELECT
     u.last_sign_in_at,
     u.raw_user_meta_data ->> 'first_name' AS first_name,
     u.raw_user_meta_data ->> 'last_name' AS last_name,
+    -- Aggregate department data into JSONB array
+    (
+        SELECT jsonb_agg(
+            jsonb_build_object(
+                'department_id', de.department_id,
+                'department_name', d.name,
+                'roles_in_department', de.roles
+            )
+        )
+        FROM single_room.department_employees de
+        LEFT JOIN single_room.departments d ON d.id = de.department_id
+        WHERE de.user_id = u.id
+    ) AS department_metadata,
     -- Extract role after 'single_room.' prefix
     SUBSTRING(u.role FROM 'single_room\.(.+)') AS user_role,
     u.role AS full_role  -- Keep original for reference

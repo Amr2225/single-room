@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { SupabaseService } from "src/supabase/supabase.service";
-import type { IUser } from "@repo/shared-types";
+import type { IUser, UserDepartmentRolesType } from "@repo/shared-types";
 import { Reflector } from "@nestjs/core";
-import { ROLES_KEY } from "../decorators/role.decorator";
+import { DEPARTMENT_ROLES_KEY, USER_ROLE_KEY } from "../decorators/role.decorator";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -10,36 +10,40 @@ export class AuthGuard implements CanActivate {
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const request = context.switchToHttp().getRequest();
-        const token = this.extractTokenFromHeader(request);
+        // const token = this.extractTokenFromHeader(request);
+        const token = request.cookies?.['__Secure-token'];
+        const departmentId = request.headers['x-department-id'] as string;
 
-        if (!token) {
-            throw new UnauthorizedException('No token provided');
-        }
+        if (!token) throw new UnauthorizedException('No token provided');
 
         const user = await this.validateToken(token);
-
-        // Attach user to request object for use in controllers
         request.user = user;
 
-        const allowdRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+        const requiredUserRole = this.reflector.getAllAndOverride<"manager" | "user">(USER_ROLE_KEY, [
             context.getHandler(),
             context.getClass(),
         ]);
 
-        console.log("user role", user.role);
-        console.log("allowed roles", allowdRoles);
+        const requiredDepartmentRoles = this.reflector.getAllAndOverride<UserDepartmentRolesType[]>(DEPARTMENT_ROLES_KEY, [
+            context.getHandler(),
+            context.getClass(),
+        ]);
 
+        const userDepartmentRoles = this.getUserDepartmentRoles(user, departmentId);
 
-        if (allowdRoles && !allowdRoles.includes(user.role)) {
+        if (requiredUserRole && user.role !== requiredUserRole) {
             throw new ForbiddenException('You are not authorized to access this resource');
+        }
+
+        if (requiredDepartmentRoles && !requiredDepartmentRoles.some(role => userDepartmentRoles.includes(role))) {
+            throw new ForbiddenException('You do not have the required department roles to access this resource');
         }
 
         return true;
     }
 
-    private extractTokenFromHeader(request: any): string | undefined {
-        const [type, token] = request.headers.authorization?.split(' ') ?? [];
-        return type === 'Bearer' ? token : undefined;
+    private getUserDepartmentRoles(user: IUser, departmentId: string): string[] {
+        return user.department_metadata.find(department => department.department_id === departmentId)?.roles_in_department ?? [];
     }
 
     private async validateToken(token: string): Promise<IUser> {
@@ -50,15 +54,24 @@ export class AuthGuard implements CanActivate {
             throw new ForbiddenException(error?.message || 'Invalid token');
         }
 
+        const { data: userRoles } = await supabase.from('users_with_roles_view').select("*").eq('id', data.user.id);
+        const userData = userRoles?.[0]
+
+        if (!userData) {
+            throw new ForbiddenException('You are not in the current organization');
+        }
+
         // Transform Supabase user to our User type
         const user: IUser = {
-            id: data.user.id,
-            email: data.user.email ?? "",
-            role: data.user.role ?? "",
-            name: data.user.user_metadata.name ?? "",
+            id: userData.id,
+            email: userData.email ?? "",
+            role: userData.user_role as "manager" | "user",
+            first_name: userData.first_name ?? "",
+            last_name: userData.last_name ?? "",
+            department_metadata: userData.department_metadata,
 
-            user_metadata: data.user.user_metadata,
-            app_metadata: data.user.app_metadata,
+            user_metadata: userData.user_metadata,
+            app_metadata: userData.app_metadata,
         };
 
         return user;

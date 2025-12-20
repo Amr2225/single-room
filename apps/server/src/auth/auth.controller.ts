@@ -1,19 +1,36 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import type { IUser } from '@repo/shared-types';
+import { Body, Controller, Get, Param, Post, Res, UseGuards } from '@nestjs/common';
+import type { IUser, SignInResponseDTO, UserRoleType } from '@repo/shared-types';
 import { AuthService } from './auth.service';
 import { AuthGuard } from './guards/auth.guard';
 import { User } from './decorators/user.decorator';
-import { Roles } from './decorators/role.decorator';
-import { SignInDto, SignUpDto, ResetPasswordDto, UpdatePasswordDto } from './dto';
-import type { IIsignInDto } from './dto/sign-in.dto';
+import { UserRole } from './decorators/role.decorator';
+
+import type { FastifyReply } from 'fastify'
+
+import type { ISignInDto, ISignUpDto, IResetPasswordDto, IUpdatePasswordDto, IUpdateUserDto } from '@repo/shared-types';
 
 @Controller('auth')
 export class AuthController {
     constructor(private readonly authService: AuthService) { }
 
     @Post('sign-in')
-    async signIn(@Body() body: IIsignInDto) {
-        return this.authService.signIn(body.email, body.password);
+    async signIn(@Body() body: ISignInDto, @Res({ passthrough: true }) res: FastifyReply): Promise<SignInResponseDTO> {
+        const user = await this.authService.signIn(body.email, body.password);
+
+        const accessToken = user.session.access_token;
+        res.setCookie('__Secure-token', accessToken, {
+            path: "/",
+            httpOnly: true,
+            secure: true,
+            sameSite: 'lax',
+            maxAge: 60 * 60 * 24 // 1 day
+        })
+
+        return {
+            user_id: user.user.id,
+            email: user.user.email ?? "",
+            role: user.user?.role?.replace("single_room.", "") as UserRoleType ?? "user"
+        };
     }
 
     @Get('users')
@@ -32,25 +49,25 @@ export class AuthController {
         };
     }
 
-    @Roles(["admin"])
+    @UserRole("manager")
     @UseGuards(AuthGuard)
     @Post('create-user')
-    async signUp(@Body() body: SignUpDto) {
+    async signUp(@Body() body: ISignUpDto) {
         return this.authService.signUp(body.email, body.name, body.role);
     }
 
     @Post('reset-password')
-    async resetPassword(@Body() body: ResetPasswordDto) {
+    async resetPassword(@Body() body: IResetPasswordDto) {
         return this.authService.resetPassword(body.email);
     }
 
     @Post('update-password')
-    async updatePassword(@Body() body: UpdatePasswordDto) {
+    async updatePassword(@Body() body: IUpdatePasswordDto) {
         return this.authService.updatePasswordWithOtp(body.email, body.password, body.token);
     }
 
     @Post('update-user/:id')
-    async updateUser(@Param('id') id: string, @Body() { role }: { role: string }) {
-        return this.authService.updateUser(id, role);
+    async updateUser(@Param('id') id: string, @Body() body: IUpdateUserDto) {
+        return this.authService.updateUser(id, body.role);
     }
 }

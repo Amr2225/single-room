@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ValidationPipe } from '@nestjs/common';
+import fastifyCookie from '@fastify/cookie';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -20,6 +21,10 @@ async function bootstrap() {
       },
     })
   );
+
+  await app.register(fastifyCookie, {
+    secret: process.env.COOKIE_SECRET,
+  });
 
   app.setGlobalPrefix("api/v1");
   await app.listen(process.env.PORT ?? 3000, "0.0.0.0");

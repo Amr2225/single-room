@@ -1,5 +1,5 @@
 -- Trigger function that updates isFinal in decisions table when approvers approve
-CREATE OR REPLACE FUNCTION single_room.update_is_final_on_approval()
+CREATE OR REPLACE FUNCTION update_is_final_on_approval()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -9,7 +9,7 @@ DECLARE
 BEGIN
     -- Calculate approval percentage for this decision
     SELECT 
-        COUNT(*) FILTER ((WHERE decision = 'Approved')  / NULLIF(COUNT(*), 0) * 100)
+        COUNT(*) FILTER (WHERE decision = 'Approved') * 100.0 / NULLIF(COUNT(*), 0)
     INTO v_approval_percentage
     FROM single_room.decision_approvers
     WHERE decision_id = COALESCE(NEW.decision_id, OLD.decision_id);

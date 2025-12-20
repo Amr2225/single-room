@@ -15,7 +15,7 @@ export class SupabaseService {
         }
 
         this.supabase = createClient<any, any>(supabaseURL, supabaseServiceKey, {
-            db: { schema: 'singleRoom' }
+            db: { schema: 'single_room' }
         });
     }
 
