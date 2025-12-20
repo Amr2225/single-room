@@ -14,8 +14,15 @@
     "baseUrl": "./",
     "incremental": true,
     "forceConsistentCasingInFileNames": true,
+    // "strictPropertyInitialization": true,
+    "strict": false,
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
-  }
+  },
+  "references": [
+    {
+      "path": "../../packages/shared-types"
+    }
+  ]
 }
