@@ -1,3 +1,4 @@
+import ThemeSwitcher from "@/components/theme-switcher";
 import { AppSidebar } from "./_components/app-sidebar";
 import {
   Breadcrumb,
@@ -16,7 +17,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <AppSidebar />
       <SidebarInset>
         <header className='bg-background sticky top-0 flex h-16 shrink-0 items-center gap-2 border-b px-4'>
-          <SidebarTrigger className='-ml-1' />
+          <SidebarTrigger className='-ml-1 text-foreground' />
           <Separator orientation='vertical' className='mr-2 h-4' />
           <Breadcrumb>
             <BreadcrumbList>
@@ -29,13 +30,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
+
+          <div className='ml-auto'>
+            <ThemeSwitcher />
+          </div>
         </header>
         {/* <div className='flex flex-1 flex-col gap-4 p-4'>
           {Array.from({ length: 24 }).map((_, index) => (
             <div key={index} className='bg-muted/50 aspect-video h-12 w-full rounded-lg' />
           ))}
         </div> */}
-        {children}
+        <main className='flex flex-1 flex-col gap-4 p-4'>{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

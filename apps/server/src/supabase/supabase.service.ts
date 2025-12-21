@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
@@ -14,9 +14,15 @@ export class SupabaseService {
             throw new Error('SUPABASE_URL or SUPABASE_ANON_KEY is not set');
         }
 
-        this.supabase = createClient<any, any>(supabaseURL, supabaseServiceKey, {
-            db: { schema: 'single_room' }
-        });
+        try {
+            this.supabase = createClient<any, any>(supabaseURL, supabaseServiceKey, {
+                db: { schema: 'single_room' }
+            });
+
+        } catch (error) {
+            console.error(error);
+            throw new ServiceUnavailableException('Failed to create Supabase client');
+        }
     }
 
     getClient(): SupabaseClient {

@@ -12,13 +12,13 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 
 export function DepartmentSwitcher({
-  versions,
-  defaultVersion,
+  departments,
+  defaultDepartment,
 }: {
-  versions: string[];
-  defaultVersion: string;
+  departments: string[];
+  defaultDepartment: string;
 }) {
-  const [selectedVersion, setSelectedVersion] = React.useState(defaultVersion);
+  const [selectedDepartment, setSelectedDepartment] = React.useState(defaultDepartment);
 
   return (
     <SidebarMenu>
@@ -27,22 +27,23 @@ export function DepartmentSwitcher({
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size='lg'
-              className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'
+              className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
             >
               <div className='bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg'>
                 <GalleryVerticalEnd className='size-4' />
               </div>
               <div className='flex flex-col gap-0.5 leading-none'>
-                <span className='font-medium'>Documentation</span>
-                <span className=''>v{selectedVersion}</span>
+                <span className='font-medium'>Department</span>
+                {/* <span className='font-medium'>{selectedDepartment}</span> */}
+                <span className=''>{selectedDepartment}</span>
               </div>
               <ChevronsUpDown className='ml-auto' />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent className='w-(--radix-dropdown-menu-trigger-width)' align='start'>
-            {versions.map((version) => (
-              <DropdownMenuItem key={version} onSelect={() => setSelectedVersion(version)}>
-                v{version} {version === selectedVersion && <Check className='ml-auto' />}
+            {departments.map((department) => (
+              <DropdownMenuItem key={department} onSelect={() => setSelectedDepartment(department)}>
+                {department} {department === selectedDepartment && <Check className='ml-auto' />}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

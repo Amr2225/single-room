@@ -1,11 +1,19 @@
-import * as React from "react";
-import { ChevronRight } from "lucide-react";
+"use client";
+import {
+  Building2Icon,
+  FileCheckIcon,
+  FileIcon,
+  HistoryIcon,
+  LayoutDashboardIcon,
+  ShieldCheckIcon,
+  UsersIcon,
+} from "lucide-react";
 
 import { DepartmentSwitcher } from "./department-switcher";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -15,191 +23,104 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { NavUser } from "@/components/nav-user";
 
-// This is sample data.
-const data = {
-  versions: ["1.0.1", "1.1.0-alpha", "2.0.0-beta1"],
-  navMain: [
-    {
-      title: "Getting Started",
-      url: "#",
-      items: [
-        {
-          title: "Installation",
-          url: "#",
-        },
-        {
-          title: "Project Structure",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Building Your Application",
-      url: "#",
-      items: [
-        {
-          title: "Routing",
-          url: "#",
-        },
-        {
-          title: "Data Fetching",
-          url: "#",
-          isActive: true,
-        },
-        {
-          title: "Rendering",
-          url: "#",
-        },
-        {
-          title: "Caching",
-          url: "#",
-        },
-        {
-          title: "Styling",
-          url: "#",
-        },
-        {
-          title: "Optimizing",
-          url: "#",
-        },
-        {
-          title: "Configuring",
-          url: "#",
-        },
-        {
-          title: "Testing",
-          url: "#",
-        },
-        {
-          title: "Authentication",
-          url: "#",
-        },
-        {
-          title: "Deploying",
-          url: "#",
-        },
-        {
-          title: "Upgrading",
-          url: "#",
-        },
-        {
-          title: "Examples",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "API Reference",
-      url: "#",
-      items: [
-        {
-          title: "Components",
-          url: "#",
-        },
-        {
-          title: "File Conventions",
-          url: "#",
-        },
-        {
-          title: "Functions",
-          url: "#",
-        },
-        {
-          title: "next.config.js Options",
-          url: "#",
-        },
-        {
-          title: "CLI",
-          url: "#",
-        },
-        {
-          title: "Edge Runtime",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Architecture",
-      url: "#",
-      items: [
-        {
-          title: "Accessibility",
-          url: "#",
-        },
-        {
-          title: "Fast Refresh",
-          url: "#",
-        },
-        {
-          title: "Next.js Compiler",
-          url: "#",
-        },
-        {
-          title: "Supported Browsers",
-          url: "#",
-        },
-        {
-          title: "Turbopack",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Community",
-      url: "#",
-      items: [
-        {
-          title: "Contribution Guide",
-          url: "#",
-        },
-      ],
-    },
-  ],
-};
+const departments = ["IT", "HR", "Finance"];
+const sidebarItems = [
+  {
+    label: "overview",
+    items: [
+      {
+        icon: <LayoutDashboardIcon className='size-4' />,
+        href: "/dashboard",
+        name: "dashboard",
+      },
+      {
+        icon: <UsersIcon className='size-4' />,
+        href: "/dashboard/manager-view",
+        name: "manager view",
+      },
+      {
+        icon: <Building2Icon className='size-4' />,
+        href: "/dashboard/department-board",
+        name: "department board",
+      },
+    ],
+  },
+
+  {
+    label: "workspace",
+    items: [
+      {
+        icon: <FileIcon className='size-4' />,
+        href: "/dashboard/my-decisions",
+        name: "my decisions",
+      },
+      {
+        icon: <FileCheckIcon className='size-4' />,
+        href: "/dashboard/reviews",
+        name: "reviews",
+      },
+    ],
+  },
+
+  {
+    label: "system",
+    items: [
+      {
+        icon: <ShieldCheckIcon className='size-4' />,
+        href: "/dashboard/admin",
+        name: "admin",
+      },
+      {
+        icon: <HistoryIcon className='size-4' />,
+        href: "/dashboard/audit-trail",
+        name: "audit trail",
+      },
+    ],
+  },
+];
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const pathname = usePathname();
+  const isActive = (href: string) => pathname === href;
+
   return (
-    <Sidebar {...props}>
+    <Sidebar {...props} collapsible='icon'>
       <SidebarHeader>
-        <DepartmentSwitcher versions={data.versions} defaultVersion={data.versions[0] || ""} />
+        <DepartmentSwitcher departments={departments} defaultDepartment={departments[0] || ""} />
       </SidebarHeader>
+
       <SidebarContent className='gap-0'>
-        {/* We create a collapsible SidebarGroup for each parent. */}
-        {data.navMain.map((item) => (
-          <Collapsible
-            key={item.title}
-            title={item.title}
-            defaultOpen
-            className='group/collapsible'
-          >
-            <SidebarGroup>
-              <SidebarGroupLabel
-                asChild
-                className='group/label text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground text-sm'
-              >
-                <CollapsibleTrigger>
-                  {item.title}{" "}
-                  <ChevronRight className='ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90' />
-                </CollapsibleTrigger>
-              </SidebarGroupLabel>
-              <CollapsibleContent>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {item.items.map((item) => (
-                      <SidebarMenuItem key={item.title}>
-                        <SidebarMenuButton asChild isActive={item.isActive}>
-                          <a href={item.url}>{item.title}</a>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </CollapsibleContent>
-            </SidebarGroup>
-          </Collapsible>
+        {sidebarItems.map((item) => (
+          <SidebarGroup key={item.label}>
+            <SidebarGroupLabel className='text-sidebar-foreground text-xs opacity-60 capitalize'>
+              {item.label}
+            </SidebarGroupLabel>
+
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {item.items.map((item) => (
+                  <SidebarMenuItem key={item.name}>
+                    <SidebarMenuButton asChild isActive={isActive(item.href)} tooltip={item.name}>
+                      <Link href={item.href} className='text-sidebar-foreground text-sm capitalize'>
+                        <span>{item.icon}</span>
+                        <span>{item.name}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
         ))}
       </SidebarContent>
+
+      <SidebarFooter>
+        <NavUser user={{ name: "John Doe", email: "john.doe@example.com" }} />
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

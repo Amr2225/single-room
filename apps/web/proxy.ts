@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSessionToken } from "./lib/get-session";
 
-export default async function middleware(req: NextRequest) {
+export default async function proxy(req: NextRequest) {
     const { nextUrl } = req
     // const headers = new Headers(req.headers);
     const sessionToken = await getSessionToken()

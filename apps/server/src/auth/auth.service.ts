@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { SupabaseService } from 'src/supabase/supabase.service';
 
 
@@ -13,8 +13,10 @@ export class AuthService {
             password,
         });
 
+        console.table(error);
         if (error) {
-            throw new BadRequestException(error.message);
+            if (error?.status) throw new BadRequestException(error.message);
+            throw new ServiceUnavailableException("Failed to connect to Supabase");
         }
 
         return data;
