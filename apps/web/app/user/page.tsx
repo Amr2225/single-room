@@ -1,4 +1,4 @@
-import { api } from "@/api/api";
+import { api } from "@/apiService/api";
 import User from "@/components/user";
 import { getQueryClient } from "@/lib/get-query-client";
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";

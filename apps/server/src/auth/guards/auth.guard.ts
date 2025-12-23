@@ -31,6 +31,7 @@ export class AuthGuard implements CanActivate {
 
         const userDepartmentRoles = this.getUserDepartmentRoles(user, departmentId);
 
+        console.log("requiredUserRole", requiredUserRole);
         if (requiredUserRole && user.role !== requiredUserRole) {
             throw new ForbiddenException('You are not authorized to access this resource');
         }
@@ -43,6 +44,9 @@ export class AuthGuard implements CanActivate {
     }
 
     private getUserDepartmentRoles(user: IUser, departmentId: string): string[] {
+        const userDepartmentMetadata = user.department_metadata;
+        if (!userDepartmentMetadata) return [];
+
         return user.department_metadata.find(department => department.department_id === departmentId)?.roles_in_department ?? [];
     }
 

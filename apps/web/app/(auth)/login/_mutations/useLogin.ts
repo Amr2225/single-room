@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { auth } from '@/api/auth'
+import { auth } from '@/apiService/auth'
 import type { ISignInDto } from '@repo/shared-types'
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';

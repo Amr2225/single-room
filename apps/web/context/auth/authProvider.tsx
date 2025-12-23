@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AuthContext } from "./authContext";
-import { auth } from "@/api/auth";
+import { auth } from "@/apiService/auth";
 import { ISignInDto, SignInResponseDTO } from "@repo/shared-types";
 import { useMutation } from "@tanstack/react-query";
 import { getUserLocalstorage, setUserLocalstorage } from "@/lib/set-user-localstorage";

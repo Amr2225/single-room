@@ -1,5 +1,6 @@
 "use client";
 import { createContext, use, useEffect, useState } from "react";
+import { ThemeProvider as NextThemeProvider } from "next-themes";
 
 export const ThemeContext = createContext<{
   theme: "light" | "dark";
@@ -27,14 +28,9 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
-      <main
-        // className={`${theme} antialiased animate-in transition-all`}
-        className={theme}
-        data-theme={theme}
-        style={{ colorScheme: theme }}
-      >
+      <NextThemeProvider attribute='class' defaultTheme={theme} enableSystem forcedTheme={theme}>
         {children}
-      </main>
+      </NextThemeProvider>
     </ThemeContext.Provider>
   );
 }

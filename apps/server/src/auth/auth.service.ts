@@ -13,7 +13,6 @@ export class AuthService {
             password,
         });
 
-        console.table(error);
         if (error) {
             if (error?.status) throw new BadRequestException(error.message);
             throw new ServiceUnavailableException("Failed to connect to Supabase");
@@ -110,4 +109,15 @@ export class AuthService {
         }
         return data;
     }
+
+
+    // async verifySession(@Req() req: FastifyRequest) {
+    //     const supabase = this.supabaseService.getClient();
+    //     const { data, error } = await supabase.auth.getUser(token);
+
+    //     if (error) {
+    //         throw new BadRequestException(error.message);
+    //     }
+    //     return data;
+    // }
 }

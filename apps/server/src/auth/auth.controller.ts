@@ -1,13 +1,19 @@
-import { Body, Controller, Get, Param, Post, Res, UseGuards } from '@nestjs/common';
-import type { IUser, SignInResponseDTO, UserRoleType } from '@repo/shared-types';
+import { Body, Controller, Get, Param, Post, Req, Res, UseGuards } from '@nestjs/common';
+// Services
 import { AuthService } from './auth.service';
+
+// Types & DTOs
+import type { IUser, SignInResponseDTO, UserRoleType } from '@repo/shared-types';
+import type { ISignInDto, ISignUpDto, IResetPasswordDto, IUpdatePasswordDto, IUpdateUserDto } from '@repo/shared-types';
+
+// Guards
 import { AuthGuard } from './guards/auth.guard';
+
+// Decorators
 import { User } from './decorators/user.decorator';
 import { UserRole } from './decorators/role.decorator';
 
 import type { FastifyReply } from 'fastify'
-
-import type { ISignInDto, ISignUpDto, IResetPasswordDto, IUpdatePasswordDto, IUpdateUserDto } from '@repo/shared-types';
 
 @Controller('auth')
 export class AuthController {
@@ -69,5 +75,11 @@ export class AuthController {
     @Post('update-user/:id')
     async updateUser(@Param('id') id: string, @Body() body: IUpdateUserDto) {
         return this.authService.updateUser(id, body.role);
+    }
+
+    @Post('verify-session')
+    @UseGuards(AuthGuard)
+    async verifySession(@Req() req: any): Promise<IUser> {
+        return req.user as IUser;
     }
 }

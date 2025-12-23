@@ -1,5 +1,5 @@
 "use client";
-import { api } from "../api/api";
+import { api } from "../apiService/api";
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 export default function User() {
