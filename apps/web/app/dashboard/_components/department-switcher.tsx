@@ -10,15 +10,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { departmentApi } from "@/apiService/department";
+import { useDepartmentsStore } from "@/store/departments";
+import { IDepartment } from "@repo/shared-types";
 
-export function DepartmentSwitcher({
-  departments,
-  defaultDepartment,
-}: {
-  departments: string[];
-  defaultDepartment: string;
-}) {
-  const [selectedDepartment, setSelectedDepartment] = React.useState(defaultDepartment);
+export function DepartmentSwitcher() {
+  const { data: departments } = useSuspenseQuery({
+    queryKey: ["departments"],
+    queryFn: departmentApi.getDepartments,
+  });
+
+  const { setSelectedDepartment, selectedDepartment } = useDepartmentsStore();
+
+  React.useEffect(() => {
+    if (departments) {
+      setSelectedDepartment(departments[0] as IDepartment);
+    }
+  }, []);
 
   return (
     <SidebarMenu>
@@ -35,15 +44,19 @@ export function DepartmentSwitcher({
               <div className='flex flex-col gap-0.5 leading-none'>
                 <span className='font-medium'>Department</span>
                 {/* <span className='font-medium'>{selectedDepartment}</span> */}
-                <span className=''>{selectedDepartment}</span>
+                <span className=''>{selectedDepartment?.name}</span>
               </div>
               <ChevronsUpDown className='ml-auto' />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent className='w-(--radix-dropdown-menu-trigger-width)' align='start'>
             {departments.map((department) => (
-              <DropdownMenuItem key={department} onSelect={() => setSelectedDepartment(department)}>
-                {department} {department === selectedDepartment && <Check className='ml-auto' />}
+              <DropdownMenuItem
+                key={department.id}
+                onSelect={() => setSelectedDepartment(department)}
+              >
+                {department.name}{" "}
+                {department.name === selectedDepartment?.name && <Check className='ml-auto' />}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

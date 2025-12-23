@@ -1,14 +1,17 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
-import { SupabaseService } from "src/supabase/supabase.service";
+// import { SupabaseService } from "src/supabase/supabase.service";
 import type { IUser, UserDepartmentRolesType } from "@repo/shared-types";
 import { Reflector } from "@nestjs/core";
 import { DEPARTMENT_ROLES_KEY, USER_ROLE_KEY } from "../decorators/role.decorator";
+// import { SupabaseClient } from "@supabase/supabase-js";
+import { SupabaseService } from "src/supabase/supabase.service";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
     constructor(private readonly supabaseService: SupabaseService, private readonly reflector: Reflector) { }
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
+        // const supabase = this.supabaseService.getClient();
         const request = context.switchToHttp().getRequest();
         // const token = this.extractTokenFromHeader(request);
         const token = request.cookies?.['__Secure-token'];
@@ -53,13 +56,16 @@ export class AuthGuard implements CanActivate {
     private async validateToken(token: string): Promise<IUser> {
         const supabase = this.supabaseService.getClient();
         const { data, error } = await supabase.auth.getUser(token);
+        console.log("data", data);
 
         if (error || !data.user) {
             throw new ForbiddenException(error?.message || 'Invalid token');
         }
 
+
         const { data: userRoles } = await supabase.from('users_with_roles_view').select("*").eq('id', data.user.id);
         const userData = userRoles?.[0]
+        console.log("userData", userData);
 
         if (!userData) {
             throw new ForbiddenException('You are not in the current organization');
