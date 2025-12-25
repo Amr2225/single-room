@@ -11,10 +11,30 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
+import { getQueryClient } from "@/lib/get-query-client";
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { departmentApi } from "@/apiService/department";
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const queryClient = getQueryClient();
+
+  // Server-side prefeth
+  try {
+    void (await queryClient.prefetchQuery({
+      queryKey: ["departments"],
+      queryFn: departmentApi.getDepartmentsServer,
+    }));
+
+    console.log("✅ Server prefetch successful - departments data is ready");
+  } catch (error) {
+    console.error("❌ Server prefetch failed:", error);
+  }
+
   return (
     <SidebarProvider>
-      <AppSidebar />
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <AppSidebar />
+      </HydrationBoundary>
       <SidebarInset>
         <header className='bg-background sticky top-0 flex h-16 shrink-0 items-center gap-2 border-b px-4'>
           <SidebarTrigger className='-ml-1 text-foreground' />

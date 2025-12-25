@@ -57,6 +57,7 @@ export default function LoginPage() {
                     aria-invalid={fieldState.invalid}
                     placeholder='Enter your email'
                     autoComplete='off'
+                    autoFocus
                   />
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                 </Field>
@@ -75,7 +76,6 @@ export default function LoginPage() {
                     placeholder='Enter your password'
                     type='password'
                     autoComplete='off'
-                    autoFocus
                   />
 
                   {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

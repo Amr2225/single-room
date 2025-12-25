@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { SupabaseService } from 'src/supabase/supabase.service';
 
-
 @Injectable()
 export class AuthService {
     constructor(private readonly supabaseService: SupabaseService) { }

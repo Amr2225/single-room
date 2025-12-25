@@ -6,7 +6,7 @@ import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 
 type QueryErrorBoundaryProps = {
   children: ReactNode;
-  fallback: ({
+  fallback?: ({
     error,
     resetErrorBoundary,
   }: {
@@ -21,7 +21,9 @@ export const QueryErrorBoundary = ({ children, fallback }: QueryErrorBoundaryPro
   return (
     <ErrorBoundary
       onReset={reset}
-      fallbackRender={({ resetErrorBoundary, error }) => fallback({ error, resetErrorBoundary })}
+      fallbackRender={({ resetErrorBoundary, error }) =>
+        fallback ? fallback({ error, resetErrorBoundary }) : <div>Error</div>
+      }
     >
       {children}
     </ErrorBoundary>

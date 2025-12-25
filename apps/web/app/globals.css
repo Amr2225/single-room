@@ -54,6 +54,7 @@
 }
 
 :root {
+  --audit-trail-line-height: 60px;
   --radius: 0.625rem;
   /* Background: Warm Off-White — #FAFAF9 */
   --background: oklch(0.985 0.001 0);
