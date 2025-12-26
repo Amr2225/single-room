@@ -40,7 +40,7 @@ export class AuthGuard implements CanActivate {
         }
 
         if (requiredDepartmentRoles && !requiredDepartmentRoles.some(role => userDepartmentRoles.includes(role))) {
-            throw new ForbiddenException('You do not have the required department roles to access this resource');
+            throw new ForbiddenException('You do not have the required department role to access this resource');
         }
 
         return true;

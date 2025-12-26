@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import moment from "moment";
 import AddDecision from "./_components/add-decision";
+import { useDepartmentsStore } from "@/store/departments";
 
 const getStatusColor = (status: string) => {
   switch (status) {
@@ -127,9 +128,11 @@ export default function MyDecisionsPage() {
     },
   ];
 
+  const { selectedDepartment } = useDepartmentsStore();
+
   const { data, isPending, isError } = useQuery({
-    queryKey: ["decisions"],
-    queryFn: getDecisions,
+    queryKey: ["decisions", selectedDepartment?.id],
+    queryFn: () => getDecisions(selectedDepartment?.id ?? ""),
     throwOnError: false,
   });
 
