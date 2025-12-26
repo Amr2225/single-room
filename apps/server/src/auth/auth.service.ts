@@ -1,122 +1,64 @@
-import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { SupabaseService } from 'src/supabase/supabase.service';
+import { UserService } from '@/user/user.service';
+import { Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { IJwtPayload, ISignInDto } from '@repo/shared-types';
+import { compare } from 'bcryptjs';
+
+import { User as UserEntity } from "@/user/entity/user.entity"
+import { FastifyReply } from 'fastify';
+
+import moment, { Duration, unitOfTime } from 'moment';
+
 
 @Injectable()
 export class AuthService {
-    constructor(private readonly supabaseService: SupabaseService) { }
+    constructor(
+        private readonly userService: UserService,
+        private readonly configService: ConfigService,
+        private readonly jwtService: JwtService,
+    ) { }
 
-    async signIn(email: string, password: string) {
-        const supabase = this.supabaseService.getClient();
-        const { data, error } = await supabase.auth.signInWithPassword({
-            email,
-            password,
-        });
-
-        if (error) {
-            if (error?.status) throw new BadRequestException(error.message);
-            throw new ServiceUnavailableException("Failed to connect to Supabase");
-        }
-
-        return data;
-    }
-
-    async signUp(email: string, name: string, role: string) {
-        const supabase = this.supabaseService.getClient();
-        const { data, error } = await supabase.auth.admin.createUser({
-            email,
-            role: role,
-            user_metadata: {
-                name,
-            },
-        });
-
-        if (error) {
-            throw new BadRequestException(error.message);
-        }
-        return data;
-    }
-
-    async resetPassword(email: string) {
-        const supabase = this.supabaseService.getClient();
-        const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: 'http://localhost:3001/auth/callback',
-        });
-
-        if (error) {
-            throw new BadRequestException(error.message);
-        }
-        return data;
-    }
-
-    async verifyOtp(email: string, token: string) {
-        const supabase = this.supabaseService.getClient();
-        const { data: verifyData, error: verifyError } = await supabase.auth.verifyOtp({
-            type: 'recovery',
-            email,
-            token,
-        });
-
-        if (verifyError) {
-            throw new BadRequestException(verifyError.message);
-        }
-        return verifyData;
-    }
-
-    async updatePassword(email: string, password: string) {
-        const supabase = this.supabaseService.getClient();
-        const { data: updateData, error: updateError } = await supabase.auth.updateUser({
-            email,
-            password,
-        });
-
-        if (updateError) {
-            throw new BadRequestException(updateError.message);
-        }
-        return updateData;
-    }
-
-    async updatePasswordWithOtp(email: string, password: string, token: string) {
-        // Verify OTP first
-        await this.verifyOtp(email, token);
-        await this.updatePassword(email, password);
-
-        return {
-            message: 'Password updated successfully',
+    async signIn(user: UserEntity, response: FastifyReply) {
+        const expiresIn = this.generateExpiresIn();
+        const payload: IJwtPayload = {
+            user_id: user.id,
+            first_name: user.first_name,
+            last_name: user.last_name,
+            email: user.email,
+            role: user.role,
         };
-    }
 
-    async getUsers() {
-        const supabase = this.supabaseService.getClient();
-        const { data, error } = await supabase.from('test').select('*');
+        const accessToken = this.jwtService.sign(payload, { expiresIn, secret: this.configService.getOrThrow<string>('JWT_SECRET') });
 
-        if (error) {
-            throw new BadRequestException(error.message);
-        }
-        return data;
-    }
-
-    async updateUser(id: string, role: string) {
-        const supabase = this.supabaseService.getClient();
-        const { data, error } = await supabase.auth.admin.updateUserById(id, {
-            user_metadata: {
-                role,
-            },
+        response.cookie('singleRoomToken', accessToken, {
+            httpOnly: true,
+            secure: true, // TODO: Change to false in development
+            sameSite: 'strict',
+            expires: new Date(Date.now() + expiresIn)
         });
-
-        if (error) {
-            throw new BadRequestException(error.message);
-        }
-        return data;
     }
 
+    async validateUser(userData: ISignInDto) {
+        const user = await this.userService.findOne(undefined, userData.email);
 
-    // async verifySession(@Req() req: FastifyRequest) {
-    //     const supabase = this.supabaseService.getClient();
-    //     const { data, error } = await supabase.auth.getUser(token);
+        const isPasswordValid = await compare(userData.password, user.password);
+        if (!isPasswordValid) throw new UnauthorizedException('Invalid credentials');
 
-    //     if (error) {
-    //         throw new BadRequestException(error.message);
-    //     }
-    //     return data;
-    // }
+        return user;
+    }
+
+    private generateExpiresIn(): number {
+        const JWT_EXPIRES_IN = this.configService.get<string>('JWT_EXPIRES_IN')
+        if (!JWT_EXPIRES_IN) {
+            throw new InternalServerErrorException('JWT_EXPIRES_IN is not set');
+        }
+
+        const [time, unit] = JWT_EXPIRES_IN.split(" ") as [Duration, unitOfTime.DurationConstructor];
+        if (!time || !unit) {
+            throw new InternalServerErrorException('JWT_EXPIRES_IN is not valid. It should be like "number unit"');
+        }
+
+        return moment.duration(time, unit).asMilliseconds();
+    }
 }

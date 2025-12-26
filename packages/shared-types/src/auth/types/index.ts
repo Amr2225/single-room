@@ -1,7 +1,3 @@
-/**
- * Authentication-related types shared between backend and frontend
- */
-
 export interface IVerifyOtpDto {
     email: string;
     token: string;
@@ -16,6 +12,18 @@ export interface IDepartmentMetadata {
 export type UserDepartmentRolesType = "Initiator" | "Reviewer" | "Approver" | "Department Admin";
 export type UserRoleType = "user" | "manager";
 
+export enum UserRoleEnum {
+    USER = "user",
+    MANAGER = "manager",
+}
+
+export interface IJwtPayload {
+    user_id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    role: UserRoleType;
+}
 
 export interface IUser {
     id: string;
@@ -37,29 +45,3 @@ export interface SignInResponseDTO {
     email: string;
     role: UserRoleType;
 }
-
-/**
- * Auth response types from Supabase
- */
-// export interface IAuthResponse {
-//     user: {
-//         id: string;
-//         email?: string;
-//         user_metadata?: {
-//             name?: string;
-//             [key: string]: unknown;
-//         };
-//     } | null;
-//     session: {
-//         access_token: string;
-//         refresh_token: string;
-//         expires_in: number;
-//         expires_at?: number;
-//         token_type: string;
-//         user: {
-//             id: string;
-//             email?: string;
-//         };
-//     } | null;
-// }
-
