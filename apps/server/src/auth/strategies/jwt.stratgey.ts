@@ -14,14 +14,15 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     ) {
         super({
             jwtFromRequest: ExtractJwt.fromExtractors([
-                (request: FastifyRequest) => request?.cookies?.['singleRoomToken'] ?? null,
+                (request: FastifyRequest) => request?.cookies?.singleRoomAccessToken ?? null,
             ]),
             ignoreExpiration: false,
-            secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
+            secretOrKey: configService.getOrThrow<string>('ACCESS_TOKEN_SECRET'),
         });
     }
 
     async validate(payload: IJwtPayload) {
+        console.log("payload", payload);
         return await this.userService.findOne(payload.user_id);
     }
 }

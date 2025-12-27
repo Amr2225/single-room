@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from "typeorm";
+import { FindOptionsSelect, Repository } from "typeorm";
 
 import { User } from './entity/user.entity';
 import type { ICreateUserDto } from '@repo/shared-types';
@@ -8,6 +8,7 @@ import { hash } from "bcryptjs"
 import { ConfigService } from '@nestjs/config';
 
 import moment, { Duration, unitOfTime } from "moment"
+import { UpdateUserDto } from './dto/user.dto';
 
 @Injectable()
 export class UserService {
@@ -20,14 +21,24 @@ export class UserService {
         return await this.userRepository.find();
     }
 
-    async findOne(id?: string, email?: string): Promise<User> {
+    async updateUser(id: string, user: UpdateUserDto): Promise<User> {
+        const userToUpdate = await this.userRepository.findOne({ where: { id } });
+        if (!userToUpdate) {
+            throw new NotFoundException('User not found');
+        }
+
+        return await this.userRepository.save({ ...userToUpdate, ...user });
+    }
+
+    async findOne(id?: string, email?: string, includeCredtionals?: boolean): Promise<User> {
         if (!id && !email) {
             throw new BadRequestException('Either id or email must be provided');
         }
 
         let user: User | null = null;
-        if (id) user = await this.userRepository.findOne({ where: { id }, select: ['id', 'email', 'password', 'first_name', 'last_name', 'role', 'created_at', 'updated_at'] });
-        else user = await this.userRepository.findOne({ where: { email }, select: ['id', 'email', 'password', 'first_name', 'last_name', 'role', 'created_at', 'updated_at'] });
+        const credentials = ['id', 'email', 'password', 'refresh_token', 'first_name', 'last_name', 'role', 'created_at', 'updated_at'] as FindOptionsSelect<User>;
+        if (id) user = await this.userRepository.findOne({ where: { id }, select: includeCredtionals ? credentials : undefined });
+        else user = await this.userRepository.findOne({ where: { email }, select: includeCredtionals ? credentials : undefined });
 
         if (!user) {
             throw new NotFoundException('User not found');

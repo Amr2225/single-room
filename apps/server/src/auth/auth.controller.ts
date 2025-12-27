@@ -17,6 +17,7 @@ import { User } from './decorators/user.decorator';
 // import { UserRole } from './decorators/role.decorator';
 
 import type { FastifyReply } from 'fastify'
+import { JwtRefreshAuthGuard } from './guards/jwt-refresh-auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -27,4 +28,15 @@ export class AuthController {
     async signIn(@User() user: UserEntity, @Res({ passthrough: true }) res: FastifyReply) {
         return await this.authService.signIn(user, res);
     }
+
+    @Post("refresh")
+    @UseGuards(JwtRefreshAuthGuard)
+    async refreshToken(@User() user: UserEntity, @Res({ passthrough: true }) res: FastifyReply) {
+        return await this.authService.signIn(user, res);
+    }
+
+    // @Post("google/login")
+    // async googleLogin(@Res({ passthrough: true }) res: FastifyReply) {
+    //     return await this.authService.googleLogin(res);
+    // }
 }

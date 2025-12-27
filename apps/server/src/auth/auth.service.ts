@@ -9,6 +9,7 @@ import { User as UserEntity } from "@/user/entity/user.entity"
 import { FastifyReply } from 'fastify';
 
 import moment, { Duration, unitOfTime } from 'moment';
+import { hash } from "bcryptjs"
 
 
 @Injectable()
@@ -20,7 +21,7 @@ export class AuthService {
     ) { }
 
     async signIn(user: UserEntity, response: FastifyReply) {
-        const expiresIn = this.generateExpiresIn();
+        const { ACCESS_TOKEN_EXPIRES_IN, REFRESH_TOKEN_EXPIRES_IN } = this.generateExpiresIn("ACCESS_TOKEN_EXPIRES_IN", "REFRESH_TOKEN_EXPIRES_IN");
         const payload: IJwtPayload = {
             user_id: user.id,
             first_name: user.first_name,
@@ -29,18 +30,19 @@ export class AuthService {
             role: user.role,
         };
 
-        const accessToken = this.jwtService.sign(payload, { expiresIn, secret: this.configService.getOrThrow<string>('JWT_SECRET') });
+        const accessToken = this.jwtService.sign(payload, { expiresIn: ACCESS_TOKEN_EXPIRES_IN, secret: this.configService.getOrThrow<string>('ACCESS_TOKEN_SECRET') });
+        const refreshToken = this.jwtService.sign(payload, { expiresIn: REFRESH_TOKEN_EXPIRES_IN, secret: this.configService.getOrThrow<string>('REFRESH_TOKEN_SECRET') });
 
-        response.cookie('singleRoomToken', accessToken, {
-            httpOnly: true,
-            secure: true, // TODO: Change to false in development
-            sameSite: 'strict',
-            expires: new Date(Date.now() + expiresIn)
-        });
+        await this.userService.updateUser(user.id, { refresh_token: await hash(refreshToken, 10) });
+
+        this.setCookies(response, 'singleRoomAccessToken', accessToken, ACCESS_TOKEN_EXPIRES_IN);
+        this.setCookies(response, 'singleRoomRefreshToken', refreshToken, REFRESH_TOKEN_EXPIRES_IN);
+
+        return response.status(200).send({ message: 'Login successful' });
     }
 
     async validateUser(userData: ISignInDto) {
-        const user = await this.userService.findOne(undefined, userData.email);
+        const user = await this.userService.findOne(undefined, userData.email, true);
 
         const isPasswordValid = await compare(userData.password, user.password);
         if (!isPasswordValid) throw new UnauthorizedException('Invalid credentials');
@@ -48,17 +50,47 @@ export class AuthService {
         return user;
     }
 
-    private generateExpiresIn(): number {
-        const JWT_EXPIRES_IN = this.configService.get<string>('JWT_EXPIRES_IN')
-        if (!JWT_EXPIRES_IN) {
-            throw new InternalServerErrorException('JWT_EXPIRES_IN is not set');
+    async verifyUserRefreshToken(refreshToken: string, userId: string) {
+        const user = await this.userService.findOne(userId, undefined, true);
+        if (!user) throw new UnauthorizedException('User not found');
+
+        // Validate that the refresh token exists
+        console.table(user);
+        if (!user.refresh_token) throw new UnauthorizedException('Invalid refresh token');
+        const isRefreshTokenValid = await compare(refreshToken, user.refresh_token);
+        if (!isRefreshTokenValid) throw new UnauthorizedException('Invalid refresh token');
+
+        return user;
+    }
+
+    private generateExpiresIn<T extends string>(...envs: T[]): Record<T, number> {
+        const result = {} as Record<T, number>;
+
+        for (const key of envs) {
+            const expiresIn = this.configService.get<string>(key);
+            if (!expiresIn) {
+                throw new InternalServerErrorException(`${key} is not set`);
+            }
+
+            const [time, unit] = expiresIn.split(" ") as [Duration, unitOfTime.DurationConstructor];
+            if (!time || !unit) {
+                throw new InternalServerErrorException('JWT_EXPIRES_IN is not valid. It should be like "number unit"');
+            }
+
+            result[key] = moment.duration(time, unit).asMilliseconds();
         }
 
-        const [time, unit] = JWT_EXPIRES_IN.split(" ") as [Duration, unitOfTime.DurationConstructor];
-        if (!time || !unit) {
-            throw new InternalServerErrorException('JWT_EXPIRES_IN is not valid. It should be like "number unit"');
-        }
+        return result;
+    }
 
-        return moment.duration(time, unit).asMilliseconds();
+    async setCookies(response: FastifyReply, tokenKey: string, token: string, expiresIn: number) {
+        response.setCookie(tokenKey, token, {
+            httpOnly: true,
+            secure: true, // TODO: Change to false in development
+            sameSite: 'lax',
+            // expires: moment().add(expiresIn, 'ms').toDate(),
+            expires: new Date(Date.now() + expiresIn),
+            path: "/"
+        });
     }
 }

@@ -22,6 +22,9 @@ export class User {
     @Column({ type: 'boolean', default: false })
     is_verified: boolean;
 
+    @Column({ type: 'varchar', length: 255, select: false, nullable: true })
+    refresh_token: string | null;
+
     @Column()
     first_name: string;
 
