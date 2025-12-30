@@ -17,6 +17,11 @@ export enum UserRoleEnum {
     MANAGER = "manager",
 }
 
+export enum ProvidersEnum {
+    GOOGLE = "google",
+    EMAIL = "email",
+}
+
 export interface IJwtPayload {
     user_id: string;
     first_name: string;

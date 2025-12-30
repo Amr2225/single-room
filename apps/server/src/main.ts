@@ -23,6 +23,9 @@ async function bootstrap() {
     secret: process.env.COOKIE_SECRET,
   });
 
+  app.getHttpAdapter().getInstance().decorateReply('setHeader', function (key, value) { this.raw.setHeader(key, value); });
+  app.getHttpAdapter().getInstance().decorateReply('end', function () { this.raw.end(); });
+
   app.setGlobalPrefix("api/v1");
   await app.listen(process.env.PORT ?? 3000, "0.0.0.0");
 }

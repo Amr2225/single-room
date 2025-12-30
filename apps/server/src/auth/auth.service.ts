@@ -20,6 +20,21 @@ export class AuthService {
         private readonly jwtService: JwtService,
     ) { }
 
+    async createRefreshToken(user: UserEntity) {
+        const { REFRESH_TOKEN_EXPIRES_IN } = this.generateExpiresIn("REFRESH_TOKEN_EXPIRES_IN");
+        const payload: IJwtPayload = {
+            user_id: user.id,
+            first_name: user.first_name,
+            last_name: user.last_name,
+            email: user.email,
+            role: user.role,
+        };
+
+        const refreshToken = this.jwtService.sign(payload, { expiresIn: REFRESH_TOKEN_EXPIRES_IN, secret: this.configService.getOrThrow<string>('REFRESH_TOKEN_SECRET') });
+        await this.userService.updateUser(user.id, { refresh_token: await hash(refreshToken, 10) });
+        return refreshToken;
+    }
+
     async signIn(user: UserEntity, response: FastifyReply) {
         const { ACCESS_TOKEN_EXPIRES_IN, REFRESH_TOKEN_EXPIRES_IN } = this.generateExpiresIn("ACCESS_TOKEN_EXPIRES_IN", "REFRESH_TOKEN_EXPIRES_IN");
         const payload: IJwtPayload = {
@@ -37,6 +52,7 @@ export class AuthService {
 
         this.setCookies(response, 'singleRoomAccessToken', accessToken, ACCESS_TOKEN_EXPIRES_IN);
         this.setCookies(response, 'singleRoomRefreshToken', refreshToken, REFRESH_TOKEN_EXPIRES_IN);
+        this.setCookies(response, 'SingleRoomLoggedInAt', moment().toISOString(), moment.duration(1, "day").asMilliseconds());
 
         return response.status(200).send({ message: 'Login successful' });
     }
@@ -44,7 +60,7 @@ export class AuthService {
     async validateUser(userData: ISignInDto) {
         const user = await this.userService.findOne(undefined, userData.email, true);
 
-        const isPasswordValid = await compare(userData.password, user.password);
+        const isPasswordValid = await compare(userData.password, user.password!);
         if (!isPasswordValid) throw new UnauthorizedException('Invalid credentials');
 
         return user;
@@ -55,6 +71,7 @@ export class AuthService {
         if (!user) throw new UnauthorizedException('User not found');
 
         // Validate that the refresh token exists
+        console.log("REFRESH TOKEN IN PROCESS");
         console.table(user);
         if (!user.refresh_token) throw new UnauthorizedException('Invalid refresh token');
         const isRefreshTokenValid = await compare(refreshToken, user.refresh_token);
@@ -83,8 +100,8 @@ export class AuthService {
         return result;
     }
 
-    async setCookies(response: FastifyReply, tokenKey: string, token: string, expiresIn: number) {
-        response.setCookie(tokenKey, token, {
+    async setCookies(response: FastifyReply, key: string, value: string, expiresIn: number) {
+        response.setCookie(key, value, {
             httpOnly: true,
             secure: true, // TODO: Change to false in development
             sameSite: 'lax',

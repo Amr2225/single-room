@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { FindOptionsSelect, Repository } from "typeorm";
 
 import { User } from './entity/user.entity';
-import type { ICreateUserDto } from '@repo/shared-types';
+import { ProvidersEnum, type ICreateUserDto } from '@repo/shared-types/auth';
 import { hash } from "bcryptjs"
 import { ConfigService } from '@nestjs/config';
 
@@ -48,14 +48,13 @@ export class UserService {
     }
 
     async create(user: ICreateUserDto): Promise<User> {
-        const hashedPassword = await hash(user.password, 10);
+        const hashedPassword = user.provider === ProvidersEnum.EMAIL ? await hash(user.password!, 10) : null;
 
         const newUser = this.userRepository.create({
             ...user,
             password: hashedPassword,
             ...this.generateOtp(),
         });
-
         return await this.userRepository.save(newUser);
     }
 

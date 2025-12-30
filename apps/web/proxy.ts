@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { getSessionToken } from "./lib/get-session";
+import { getSessionToken, deleteSessionToken } from "./lib/get-session";
 
 export default async function proxy(req: NextRequest) {
     const { nextUrl } = req
@@ -9,9 +9,9 @@ export default async function proxy(req: NextRequest) {
         return NextResponse.next();
     }
 
-    // const headers = new Headers(req.headers);
-    const sessionToken = await getSessionToken()
-    const isLoggedIn = !!sessionToken
+    // token is used to check for the session but status is used to check for the expiration (Status can be use also but this works also)
+    const { status, token } = await getSessionToken()
+    const isLoggedIn = !!token
 
     const isProtectedRoute = nextUrl.pathname.startsWith('/dashboard')
     const authRoute = nextUrl.pathname.startsWith('/login')
@@ -20,7 +20,12 @@ export default async function proxy(req: NextRequest) {
     if (isProtectedRoute && !isLoggedIn) return NextResponse.redirect(new URL("/", nextUrl.origin))
     if (authRoute && isLoggedIn) return NextResponse.redirect(new URL('/dashboard', nextUrl.origin))
 
-    return;
+    if (status === "expired") deleteSessionToken();
+    return NextResponse.next(status ? {
+        headers: {
+            "X-Session-Status": status
+        }
+    } : undefined)
 }
 
 export const config = {

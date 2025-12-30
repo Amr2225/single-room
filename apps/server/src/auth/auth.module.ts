@@ -14,11 +14,13 @@ import { JwtRefreshStrategy } from './strategies/jwt-refresh.stratgey';
 import { JwtRefreshAuthGuard } from './guards/jwt-refresh-auth.guard';
 import googleOauthConfig from './config/google-oauth.config';
 import { ConfigModule } from '@nestjs/config';
+import { GoogleStrategy } from './strategies/google.stratgey';
+import { GoogleAuthGuard } from './guards/google-auth.guard';
 
 
 @Module({
   imports: [UserModule, PassportModule, JwtModule, ConfigModule.forFeature(googleOauthConfig)],
-  providers: [AuthService, AuthGuard, LocalAuthGuard, LocalStrategy, JwtStrategy, JwtRefreshStrategy, JwtRefreshAuthGuard],
+  providers: [AuthService, AuthGuard, LocalAuthGuard, LocalStrategy, JwtStrategy, JwtRefreshStrategy, JwtRefreshAuthGuard, GoogleStrategy, GoogleAuthGuard],
   controllers: [AuthController],
   exports: [AuthGuard],
 })
